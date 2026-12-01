@@ -2,9 +2,12 @@
 
 This repository is used for the CI/CD module of the Full Stack Open course.
 
-## Deployed Application
+## Links (Exercise 23)
 
-- Production URL (Render): https://fs-pokedex-p820.onrender.com
+- **Deployed Pokedex application (Render)**: https://fs-pokedex-p820.onrender.com
+- **Own CI/CD pipeline repository (Exercises 21–22)**: https://github.com/johanaguilar12/fs-anecdotes-cicd
+  - Deployed Anecdotes application (Render): https://fs-anecdotes-cicd.onrender.com
+  - Pull Request for review (Exercise 22): https://github.com/johanaguilar12/fs-anecdotes-cicd/pull/1
 
 ## Commands
 
