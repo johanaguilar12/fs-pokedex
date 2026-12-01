@@ -15,9 +15,14 @@ module.exports = [
   },
   js.configs.recommended,
   {
-    files: ['app.js', 'jest.setup.js'],
+    files: [
+      'app.js',
+      'jest.setup.js',
+      'playwright.config.js',
+      'e2e-tests/**/*.{js,jsx}'
+    ],
     languageOptions: {
-      ecmaVersion: 2018,
+      ecmaVersion: 2020,
       sourceType: 'commonjs',
       globals: {
         ...globals.node
