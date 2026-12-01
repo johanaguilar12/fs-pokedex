@@ -9,7 +9,7 @@ on:
     types: [opened, synchronize]
 
 jobs:
-  simple_deployment_pipeline:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -28,33 +28,17 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run Playwright tests
         run: npm run test:e2e
+
+  deploy:
+    needs: [test]
+    if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Trigger deployment
-        if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
         run: curl -fsS "${{ secrets.RENDER_DEPLOY_HOOK }}"
-      - name: Notify Discord on deployment success
-        if: ${{ success() && github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
-        uses: sarisia/actions-status-discord@74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87
-        with:
-          webhook: ${{ secrets.DISCORD_WEBHOOK }}
-          status: Success
-          title: "Pokedex deployed"
-          description: "A new version of fs-pokedex was deployed to Render."
-          nodetail: true
-          nofail: false
-      - name: Notify Discord on build failure
-        if: ${{ failure() }}
-        uses: sarisia/actions-status-discord@74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87
-        with:
-          webhook: ${{ secrets.DISCORD_WEBHOOK }}
-          status: Failure
-          title: "Pokedex pipeline failed"
-          description: "Build failed on commit ${{ github.sha }} (author: ${{ github.actor }}, ref: ${{ github.ref_name }})."
-          nodetail: false
-          nofail: false
 
   tag_release:
-    needs: [simple_deployment_pipeline]
-    if: ${{ github.event_name == 'push' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
+    needs: [deploy]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,3 +51,32 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BUMP: patch
+
+  notify_success:
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Discord on deployment success
+        uses: sarisia/actions-status-discord@74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          status: Success
+          title: "Pokedex deployed"
+          description: "A new version of fs-pokedex was deployed to Render."
+          nodetail: true
+          nofail: false
+
+  notify_failure:
+    needs: [test, deploy]
+    if: ${{ always() && (needs.test.result == 'failure' || needs.deploy.result == 'failure') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Discord on build failure
+        uses: sarisia/actions-status-discord@74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          status: Failure
+          title: "Pokedex pipeline failed"
+          description: "Pipeline failed on commit ${{ github.sha }} (author: ${{ github.actor }}, ref: ${{ github.ref_name }})."
+          nodetail: false
+          nofail: false
